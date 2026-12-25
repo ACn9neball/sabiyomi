@@ -1,12 +1,129 @@
-   0.014905049s  INFO prepare_target{force=false package_id=sabiyomi v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi) target="sabiyomi"}: cargo::core::compiler::fingerprint: stale: changed "/home/n9neball/Documents/Projects/Rust/sabiyomi/src/main.rs"
-   0.014925233s  INFO prepare_target{force=false package_id=sabiyomi v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi) target="sabiyomi"}: cargo::core::compiler::fingerprint:           (vs) "/home/n9neball/Documents/Projects/Rust/sabiyomi/target/debug/.fingerprint/sabiyomi-f7216d27ff14927d/dep-bin-sabiyomi"
-   0.014935233s  INFO prepare_target{force=false package_id=sabiyomi v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi) target="sabiyomi"}: cargo::core::compiler::fingerprint:                FileTime { seconds: 1798204789, nanos: 502471061 } < FileTime { seconds: 1798205033, nanos: 378932461 }
-   0.015006757s  INFO prepare_target{force=false package_id=sabiyomi v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi) target="sabiyomi"}: cargo::core::compiler::fingerprint: fingerprint dirty for sabiyomi v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi)/Check { test: false }/TargetInner { name: "sabiyomi", doc: true, ..: with_path("/home/n9neball/Documents/Projects/Rust/sabiyomi/src/main.rs", Edition2024) }
-   0.015026262s  INFO prepare_target{force=false package_id=sabiyomi v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi) target="sabiyomi"}: cargo::core::compiler::fingerprint:     dirty: FsStatusOutdated(StaleItem(ChangedFile { reference: "/home/n9neball/Documents/Projects/Rust/sabiyomi/target/debug/.fingerprint/sabiyomi-f7216d27ff14927d/dep-bin-sabiyomi", reference_mtime: FileTime { seconds: 1798204789, nanos: 502471061 }, stale: "/home/n9neball/Documents/Projects/Rust/sabiyomi/src/main.rs", stale_mtime: FileTime { seconds: 1798205033, nanos: 378932461 } }))
-   0.015385719s  INFO prepare_target{force=false package_id=sabiyomi v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi) target="sabiyomi"}: cargo::core::compiler::fingerprint: stale: changed "/home/n9neball/Documents/Projects/Rust/sabiyomi/src/main.rs"
-   0.015395837s  INFO prepare_target{force=false package_id=sabiyomi v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi) target="sabiyomi"}: cargo::core::compiler::fingerprint:           (vs) "/home/n9neball/Documents/Projects/Rust/sabiyomi/target/debug/.fingerprint/sabiyomi-63c0a9a805ced3a7/dep-test-bin-sabiyomi"
-   0.015400086s  INFO prepare_target{force=false package_id=sabiyomi v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi) target="sabiyomi"}: cargo::core::compiler::fingerprint:                FileTime { seconds: 1798204789, nanos: 501471784 } < FileTime { seconds: 1798205033, nanos: 378932461 }
-   0.015456474s  INFO prepare_target{force=false package_id=sabiyomi v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi) target="sabiyomi"}: cargo::core::compiler::fingerprint: fingerprint dirty for sabiyomi v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi)/Check { test: true }/TargetInner { name: "sabiyomi", doc: true, ..: with_path("/home/n9neball/Documents/Projects/Rust/sabiyomi/src/main.rs", Edition2024) }
-   0.015474066s  INFO prepare_target{force=false package_id=sabiyomi v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi) target="sabiyomi"}: cargo::core::compiler::fingerprint:     dirty: FsStatusOutdated(StaleItem(ChangedFile { reference: "/home/n9neball/Documents/Projects/Rust/sabiyomi/target/debug/.fingerprint/sabiyomi-63c0a9a805ced3a7/dep-test-bin-sabiyomi", reference_mtime: FileTime { seconds: 1798204789, nanos: 501471784 }, stale: "/home/n9neball/Documents/Projects/Rust/sabiyomi/src/main.rs", stale_mtime: FileTime { seconds: 1798205033, nanos: 378932461 } }))
-    Checking sabiyomi v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+   0.308128949s  INFO prepare_target{force=false package_id=sabiyomi-ui v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi/crates/sabiyomi-ui) target="sabiyomi-ui"}: cargo::core::compiler::fingerprint: fingerprint error for sabiyomi-ui v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi/crates/sabiyomi-ui)/Check { test: false }/TargetInner { name: "sabiyomi-ui", doc: true, ..: with_path("/home/n9neball/Documents/Projects/Rust/sabiyomi/crates/sabiyomi-ui/src/main.rs", Edition2024) }
+   0.308154499s  INFO prepare_target{force=false package_id=sabiyomi-ui v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi/crates/sabiyomi-ui) target="sabiyomi-ui"}: cargo::core::compiler::fingerprint:     err: failed to read `/home/n9neball/Documents/Projects/Rust/sabiyomi/target/debug/.fingerprint/sabiyomi-ui-2b8713740c8a2e18/bin-sabiyomi-ui`
+
+Caused by:
+    No such file or directory (os error 2)
+
+Stack backtrace:
+   0: cargo_util::paths::read_bytes
+   1: cargo_util::paths::read
+   2: cargo::core::compiler::fingerprint::_compare_old_fingerprint
+   3: cargo::core::compiler::fingerprint::prepare_target
+   4: cargo::core::compiler::compile
+   5: <cargo::core::compiler::build_runner::BuildRunner>::compile
+   6: cargo::ops::cargo_compile::compile_with_exec
+   7: cargo::ops::cargo_compile::compile
+   8: cargo::commands::check::exec
+   9: <cargo::cli::Exec>::exec
+  10: cargo::main
+  11: std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+  12: std::rt::lang_start::<()>::{closure#0}
+  13: <&dyn core::ops::function::Fn<(), Output = i32> + core::panic::unwind_safe::RefUnwindSafe + core::marker::Sync as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/core/src/ops/function.rs:287:21
+  14: std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::panic::unwind_safe::RefUnwindSafe + core::marker::Sync, i32>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panicking.rs:576:43
+  15: std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::panic::unwind_safe::RefUnwindSafe + core::marker::Sync>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panicking.rs:544:19
+  16: std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::panic::unwind_safe::RefUnwindSafe + core::marker::Sync, i32>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panic.rs:359:14
+  17: std::rt::lang_start_internal::{closure#0}
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/rt.rs:175:24
+  18: std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panicking.rs:576:43
+  19: std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panicking.rs:544:19
+  20: std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panic.rs:359:14
+  21: std::rt::lang_start_internal
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/rt.rs:171:5
+  22: main
+  23: <unknown>
+  24: __libc_start_main
+  25: <unknown>
+   0.356565263s  INFO prepare_target{force=false package_id=wayland v0.0.2 target="wayland"}: cargo::core::compiler::fingerprint: fingerprint error for wayland v0.0.2/Check { test: false }/TargetInner { name_inferred: true, ..: lib_target("wayland", ["lib"], "/home/n9neball/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wayland-0.0.2/src/lib.rs", Edition2015) }
+   0.356584340s  INFO prepare_target{force=false package_id=wayland v0.0.2 target="wayland"}: cargo::core::compiler::fingerprint:     err: failed to read `/home/n9neball/Documents/Projects/Rust/sabiyomi/target/debug/.fingerprint/wayland-73dd10a0e5b48691/lib-wayland`
+
+Caused by:
+    No such file or directory (os error 2)
+
+Stack backtrace:
+   0: cargo_util::paths::read_bytes
+   1: cargo_util::paths::read
+   2: cargo::core::compiler::fingerprint::_compare_old_fingerprint
+   3: cargo::core::compiler::fingerprint::prepare_target
+   4: cargo::core::compiler::compile
+   5: cargo::core::compiler::compile
+   6: <cargo::core::compiler::build_runner::BuildRunner>::compile
+   7: cargo::ops::cargo_compile::compile_with_exec
+   8: cargo::ops::cargo_compile::compile
+   9: cargo::commands::check::exec
+  10: <cargo::cli::Exec>::exec
+  11: cargo::main
+  12: std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+  13: std::rt::lang_start::<()>::{closure#0}
+  14: <&dyn core::ops::function::Fn<(), Output = i32> + core::panic::unwind_safe::RefUnwindSafe + core::marker::Sync as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/core/src/ops/function.rs:287:21
+  15: std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::panic::unwind_safe::RefUnwindSafe + core::marker::Sync, i32>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panicking.rs:576:43
+  16: std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::panic::unwind_safe::RefUnwindSafe + core::marker::Sync>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panicking.rs:544:19
+  17: std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::panic::unwind_safe::RefUnwindSafe + core::marker::Sync, i32>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panic.rs:359:14
+  18: std::rt::lang_start_internal::{closure#0}
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/rt.rs:175:24
+  19: std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panicking.rs:576:43
+  20: std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panicking.rs:544:19
+  21: std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panic.rs:359:14
+  22: std::rt::lang_start_internal
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/rt.rs:171:5
+  23: main
+  24: <unknown>
+  25: __libc_start_main
+  26: <unknown>
+   0.359591130s  INFO prepare_target{force=false package_id=sabiyomi-ui v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi/crates/sabiyomi-ui) target="sabiyomi-ui"}: cargo::core::compiler::fingerprint: fingerprint error for sabiyomi-ui v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi/crates/sabiyomi-ui)/Check { test: true }/TargetInner { name: "sabiyomi-ui", doc: true, ..: with_path("/home/n9neball/Documents/Projects/Rust/sabiyomi/crates/sabiyomi-ui/src/main.rs", Edition2024) }
+   0.359617778s  INFO prepare_target{force=false package_id=sabiyomi-ui v0.1.0 (/home/n9neball/Documents/Projects/Rust/sabiyomi/crates/sabiyomi-ui) target="sabiyomi-ui"}: cargo::core::compiler::fingerprint:     err: failed to read `/home/n9neball/Documents/Projects/Rust/sabiyomi/target/debug/.fingerprint/sabiyomi-ui-1e8b135ac13c0788/test-bin-sabiyomi-ui`
+
+Caused by:
+    No such file or directory (os error 2)
+
+Stack backtrace:
+   0: cargo_util::paths::read_bytes
+   1: cargo_util::paths::read
+   2: cargo::core::compiler::fingerprint::_compare_old_fingerprint
+   3: cargo::core::compiler::fingerprint::prepare_target
+   4: cargo::core::compiler::compile
+   5: <cargo::core::compiler::build_runner::BuildRunner>::compile
+   6: cargo::ops::cargo_compile::compile_with_exec
+   7: cargo::ops::cargo_compile::compile
+   8: cargo::commands::check::exec
+   9: <cargo::cli::Exec>::exec
+  10: cargo::main
+  11: std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+  12: std::rt::lang_start::<()>::{closure#0}
+  13: <&dyn core::ops::function::Fn<(), Output = i32> + core::panic::unwind_safe::RefUnwindSafe + core::marker::Sync as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/core/src/ops/function.rs:287:21
+  14: std::panicking::catch_unwind::do_call::<&dyn core::ops::function::Fn<(), Output = i32> + core::panic::unwind_safe::RefUnwindSafe + core::marker::Sync, i32>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panicking.rs:576:43
+  15: std::panicking::catch_unwind::<i32, &dyn core::ops::function::Fn<(), Output = i32> + core::panic::unwind_safe::RefUnwindSafe + core::marker::Sync>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panicking.rs:544:19
+  16: std::panic::catch_unwind::<&dyn core::ops::function::Fn<(), Output = i32> + core::panic::unwind_safe::RefUnwindSafe + core::marker::Sync, i32>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panic.rs:359:14
+  17: std::rt::lang_start_internal::{closure#0}
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/rt.rs:175:24
+  18: std::panicking::catch_unwind::do_call::<std::rt::lang_start_internal::{closure#0}, isize>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panicking.rs:576:43
+  19: std::panicking::catch_unwind::<isize, std::rt::lang_start_internal::{closure#0}>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panicking.rs:544:19
+  20: std::panic::catch_unwind::<std::rt::lang_start_internal::{closure#0}, isize>
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/panic.rs:359:14
+  21: std::rt::lang_start_internal
+             at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/rt.rs:171:5
+  22: main
+  23: <unknown>
+  24: __libc_start_main
+  25: <unknown>
+    Checking wayland v0.0.2
+error: could not compile `wayland` (lib) due to 304 previous errors

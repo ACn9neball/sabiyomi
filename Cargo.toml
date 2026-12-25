@@ -1,6 +1,12 @@
-[package]
-name = "sabiyomi"
+[workspace]
+resolver = "2"
+members = [
+    "crates/sabiyomi-core",
+    "crates/sabiyomi-ui",
+]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
+[workspace.dependencies]
