@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::models::chapter::Chapter;
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 pub enum Status {
     #[default]
