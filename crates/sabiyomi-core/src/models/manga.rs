@@ -6,10 +6,11 @@ pub enum Status {
     #[default]
     Ongoing,
     Completed,
-    Canceled,
-    Unknown,
-    OnHiatus,
+    Cancelled,
+    Hiatus,
     PublishingFinished,
+    #[serde(other)]
+    Unknown,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]

@@ -330,7 +330,7 @@ impl MangaDex {
                 .user_agent("sabiyomi")
                 .build()
                 .unwrap(),
-            base_url: String::from("https://mangadex.org"),
+            base_url: String::from("https://api.mangadex.org"),
             lang: String::from("en"),
         };
 
@@ -366,14 +366,19 @@ impl MangaDex {
                 .iter()
                 .find(|r| r.rel_type == "cover_art")
                 .and_then(|r| r.attributes.as_ref()?.file_name.as_deref())
-                .map(|file_name| format!("https://mangadex.org{}/{}.256.jpg", item.id, file_name));
+                .map(|file_name| {
+                    format!(
+                        "https://uploads.mangadex.org/{}/{}.256.jpg",
+                        item.id, file_name
+                    )
+                });
         } else {
             image_url = item
                 .relationships
                 .iter()
                 .find(|r| r.rel_type == "cover_art")
                 .and_then(|r| r.attributes.as_ref()?.file_name.as_deref())
-                .map(|file_name| format!("https://mangadex.org{}/{}", item.id, file_name));
+                .map(|file_name| format!("https://uploads.mangadex.org/{}/{}", item.id, file_name));
         }
 
         let artist = item
@@ -400,5 +405,151 @@ impl MangaDex {
             lang: self.get_lang_code().to_string(),
             ..Default::default()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_metadata() {
+        let dex = MangaDex::new();
+        assert_eq!(dex.get_unique_id(), 1);
+        assert_eq!(dex.get_display_name(), "MangaDex");
+        assert_eq!(dex.get_lang_code(), "en");
+    }
+
+    #[test]
+    fn test_map_data_to_manga() {
+        let dex = MangaDex::new();
+        let raw_json = r#"{
+            "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "attributes": {
+                "title": { "en": "Test Manga" },
+                "description": { "en": "A great test story." },
+                "status": "ongoing",
+                "tags": [
+                    { "attributes": { "name": { "en": "Action" } } },
+                    { "attributes": { "name": { "en": "Fantasy" } } }
+                ]
+            },
+            "relationships": [
+                {
+                    "id": "rel-1",
+                    "type": "cover_art",
+                    "attributes": { "fileName": "cover.jpg" }
+                },
+                {
+                    "id": "rel-2",
+                    "type": "author",
+                    "attributes": { "name": "Jane Doe" }
+                },
+                {
+                    "id": "rel-3",
+                    "type": "artist",
+                    "attributes": { "name": "John Smith" }
+                }
+            ]
+        }"#;
+
+        let data: Data = serde_json::from_str(raw_json).expect("Failed to deserialize Data");
+        let manga = dex.map_data_to_manga(data, true);
+
+        assert_eq!(manga.name, "Test Manga");
+        assert_eq!(manga.link, "a1b2c3d4-e5f6-7890-abcd-ef1234567890");
+        assert_eq!(manga.description.as_deref(), Some("A great test story."));
+        assert_eq!(manga.author.as_deref(), Some("Jane Doe"));
+        assert_eq!(manga.artist.as_deref(), Some("John Smith"));
+        assert_eq!(manga.genres, vec!["Action", "Fantasy"]);
+        assert!(manga.image_url.unwrap().ends_with("cover.jpg.256.jpg"));
+    }
+
+    #[test]
+    fn test_chapter_deserialization() {
+        let raw_json = r#"{
+            "data": [
+                {
+                    "id": "chap-uuid-1",
+                    "attributes": {
+                        "title": "The Beginning",
+                        "chapter": "1",
+                        "publishAt": "2025-01-01T00:00:00+00:00",
+                        "pages": 24
+                    },
+                    "relationships": [
+                        {
+                            "id": "group-1",
+                            "type": "scanlation_group",
+                            "attributes": { "name": "Test Scans" }
+                        }
+                    ]
+                }
+            ],
+            "total": 1
+        }"#;
+
+        let res: Response<Vec<ChapterData>> =
+            serde_json::from_str(raw_json).expect("Failed to deserialize ChapterData");
+        assert_eq!(res.data.len(), 1);
+        assert_eq!(res.data[0].id, "chap-uuid-1");
+        assert_eq!(res.data[0].attributes.chapter.as_deref(), Some("1"));
+    }
+
+    #[test]
+    fn test_at_home_deserialization() {
+        let raw_json = r#"{
+            "baseUrl": "https://mangadex.org",
+            "chapter": {
+                "hash": "abc123hash",
+                "data": ["1-page.png", "2-page.png"],
+                "dataSaver": ["1-saver.jpg", "2-saver.jpg"]
+            }
+        }"#;
+
+        let res: AtHomeResponse =
+            serde_json::from_str(raw_json).expect("Failed to deserialize AtHomeResponse");
+        assert_eq!(res.chapter.hash, "abc123hash");
+        assert_eq!(res.chapter.data.len(), 2);
+    }
+
+    // --- Live Network Integration Tests ---
+    // Run with: cargo test -- --ignored --nocapture
+
+    #[tokio::test]
+    #[ignore]
+    async fn test_live_mangadex_flow() -> anyhow::Result<()> {
+        let mut dex = MangaDex::new();
+        // Ensure we hit the API subdomain for live tests
+        dex.base_url = String::from("https://api.mangadex.org");
+
+        // 1. Search
+        let search_res = dex.get_manga("Berserk", 1).await?;
+        assert!(!search_res.items.is_empty(), "Search returned no items");
+        let first_manga = &search_res.items[0];
+        println!("Found manga: {} ({})", first_manga.name, first_manga.link);
+
+        // 2. Popular & Latest
+        let popular = dex.get_popular(1).await?;
+        assert!(!popular.items.is_empty());
+
+        let latest = dex.get_latest(1).await?;
+        assert!(!latest.items.is_empty());
+
+        // 3. Details & Chapters
+        let (details, chapters) = dex.get_manga_details(&first_manga.link).await?;
+        assert_eq!(details.link, first_manga.link);
+        assert!(
+            !chapters.is_empty(),
+            "Expected at least one English chapter"
+        );
+        println!("First chapter: {} ({})", chapters[0].name, chapters[0].url);
+
+        // 4. Chapter Pages
+        let pages = dex.get_chapter_pages(&chapters[0].url).await?;
+        assert!(!pages.is_empty(), "Expected at least one page");
+        println!("First page URL: {}", pages[0].url);
+
+        Ok(())
     }
 }
