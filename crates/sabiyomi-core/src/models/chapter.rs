@@ -10,7 +10,7 @@ pub struct Chapter {
     pub scanlator: Option<String>,
     pub is_bookmarked: bool,
     pub is_read: bool,
-    pub last_page_read: usize,
+    pub last_page_read: i64,
     pub archive_path: Option<String>,
     pub updated_at: Option<i64>,
     pub chapter_number: Option<f64>,
