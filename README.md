@@ -1,6 +1,8 @@
 # Sabiyomi
 
-## Infustructure
+## Infrastructure
+
+```text
 sabiyomi/
 ├── Cargo.toml                 # Workspace definition & shared dependencies
 ├── README.md
