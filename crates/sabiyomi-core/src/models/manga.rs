@@ -1,8 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-use crate::models::chapter::Chapter;
-
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "lowercase")]
 pub enum Status {
     #[default]
     Ongoing,
@@ -23,7 +22,7 @@ pub struct Manga {
     pub author: Option<String>,
     pub artist: Option<String>,
     pub status: Status,
-    pub genre: Vec<String>,
+    pub genres: Vec<String>,
     pub favorite: bool,
     pub source: String,
     pub lang: String,
