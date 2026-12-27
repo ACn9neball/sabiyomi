@@ -1,7 +1,6 @@
+use crate::{db::Database, scrapers::MangaSource, storage::StorageManager};
 use std::{collections::HashMap, sync::Arc, time::Duration};
 use tokio::sync::mpsc;
-
-use crate::{db::Database, scrapers::MangaSource, storage::StorageManager};
 
 #[derive(Debug, Clone)]
 pub struct DownloadJob {
