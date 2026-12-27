@@ -6,6 +6,7 @@ edition.workspace = true
 [dependencies]
 anyhow = "1.0.105"
 async-trait = "0.1.92"
+dirs = "7.0.0"
 reqwest = { version = "0.13.5", features = ["json", "query"] }
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 serde = { version = "1.0.230", features = ["derive"] }
