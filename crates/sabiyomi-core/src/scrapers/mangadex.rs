@@ -146,7 +146,7 @@ impl MangaSource for MangaDex {
         })
     }
     async fn get_popular(&self, page_number: usize) -> anyhow::Result<PagedManga> {
-        let limit: usize = 20;
+        let limit: usize = 28;
         let offset = page_number.saturating_sub(1) * limit;
 
         let parameters = [
@@ -183,7 +183,7 @@ impl MangaSource for MangaDex {
         })
     }
     async fn get_latest(&self, page_number: usize) -> anyhow::Result<PagedManga> {
-        let limit: usize = 20;
+        let limit: usize = 28;
         let offset = page_number.saturating_sub(1) * limit;
 
         let parameters = [

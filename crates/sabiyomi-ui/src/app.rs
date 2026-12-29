@@ -30,6 +30,7 @@ pub struct App {
     is_loading: bool,
     covers: HashMap<String, CoverState>,
     selected_manga: Option<Manga>,
+    current_search: Option<String>,
 }
 
 impl App {
@@ -46,6 +47,7 @@ impl App {
         let is_loading = false;
         let covers = HashMap::new();
         let selected_manga = None;
+        let current_search = None;
 
         let db = core.db.clone();
         let initial_task = Task::perform(
@@ -65,6 +67,7 @@ impl App {
             is_loading,
             covers,
             selected_manga,
+            current_search,
         };
         (app, initial_task)
     }
@@ -113,6 +116,7 @@ impl App {
                 let page_number = self.page_number;
                 let search_query = self.search_query.clone();
                 self.status_message = None;
+                self.current_search = Some(String::from("SEARCH"));
                 Task::perform(
                     async move {
                         source
@@ -170,13 +174,22 @@ impl App {
             Message::SearchCompleted(Err(err)) => {
                 self.status_message = Some(err);
                 self.is_loading = false;
+                self.page_number = 1;
                 Task::none()
             }
             Message::NextPage => {
                 self.status_message = None;
                 if self.has_next_manga && !self.is_loading {
                     self.page_number += 1;
-                    self.update(Message::SearchedMangas)
+                    match &self.current_search {
+                        Some(cs) => match cs.as_str() {
+                            "SEARCH" => self.update(Message::SearchedMangas),
+                            "POPULAR" => self.update(Message::PopularMangas),
+                            "LATEST" => self.update(Message::LatestMangas),
+                            _ => Task::none(),
+                        },
+                        None => Task::none(),
+                    }
                 } else {
                     Task::none()
                 }
@@ -208,6 +221,7 @@ impl App {
                 let source = self.source.clone();
                 let page_number = self.page_number;
                 self.status_message = None;
+                self.current_search = Some(String::from("POPULAR"));
                 Task::perform(
                     async move {
                         source
@@ -223,6 +237,7 @@ impl App {
                 let source = self.source.clone();
                 let page_number = self.page_number;
                 self.status_message = None;
+                self.current_search = Some(String::from("LATEST"));
                 Task::perform(
                     async move {
                         source
