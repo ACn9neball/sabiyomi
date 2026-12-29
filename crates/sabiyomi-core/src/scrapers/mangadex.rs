@@ -108,7 +108,7 @@ impl MangaSource for MangaDex {
         search_query: &str,
         page_number: usize,
     ) -> anyhow::Result<PagedManga> {
-        let limit: usize = 20;
+        let limit: usize = 28;
         let offset = page_number.saturating_sub(1) * limit;
 
         let parameters = [
@@ -368,7 +368,7 @@ impl MangaDex {
                 .and_then(|r| r.attributes.as_ref()?.file_name.as_deref())
                 .map(|file_name| {
                     format!(
-                        "https://uploads.mangadex.org/{}/{}.256.jpg",
+                        "https://uploads.mangadex.org/covers/{}/{}.256.jpg",
                         item.id, file_name
                     )
                 });

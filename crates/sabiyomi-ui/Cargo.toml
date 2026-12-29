@@ -9,9 +9,9 @@ anyhow = "1.0.105"
 features = "0.10.0"
 iced = { version = "0.14.0", features = ["image", "svg", "tokio"] }
 image = "0.25.10"
+reqwest = { version = "0.13.5", features = ["json", "query"] }
 sabiyomi-core = { version = "0.1.0", path = "../sabiyomi-core" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 tokio = { version = "1.55.0", features = ["full"] }
-wayland = "0.0.2"
 wgpu = "31.0.1"

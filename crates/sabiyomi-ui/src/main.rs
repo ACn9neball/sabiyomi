@@ -1,22 +1,19 @@
-use iced::widget::{center, text};
-use iced::{Element, Theme};
+use iced::{Theme, application};
 
-pub fn main() -> iced::Result {
-    iced::application("SabiYomi", update, view)
-        .theme(|_| Theme::Dark)
-        .run()
+use crate::app::App;
+
+pub mod app;
+pub mod message;
+pub mod theme;
+pub mod views;
+
+fn theme(_state: &App) -> iced::Theme {
+    Theme::TokyoNight
 }
 
-#[derive(Default)]
-struct State;
-
-#[derive(Debug, Clone)]
-enum Message {}
-
-fn update(_state: &mut State, _message: Message) {}
-
-fn view(_state: &State) -> Element<'_, Message> {
-    // Calling your function from the sabiyomi-core crate!
-    let greeting = sabiyomi_core::app_banner();
-    center(text(greeting).size(28)).into()
+pub fn main() -> iced::Result {
+    application(App::new, App::update, App::view)
+        .title("SabiYomi")
+        .theme(theme)
+        .run()
 }

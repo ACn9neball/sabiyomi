@@ -4059,11 +4059,11 @@ dependencies = [
  "features",
  "iced",
  "image",
+ "reqwest",
  "sabiyomi-core",
  "serde",
  "serde_json",
  "tokio",
- "wayland",
  "wgpu 31.0.1",
 ]
 
@@ -5131,12 +5131,6 @@ dependencies = [
  "slab",
  "wasm-bindgen",
 ]
-
-[[package]]
-name = "wayland"
-version = "0.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e8e32b84dc9894db51cc81057902588700391d8496253466d7669cd1492ab14"
 
 [[package]]
 name = "wayland-backend"

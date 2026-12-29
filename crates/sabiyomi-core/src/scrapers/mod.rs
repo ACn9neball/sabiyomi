@@ -2,6 +2,7 @@ pub mod mangadex;
 
 use crate::models::{chapter::Chapter, manga::Manga, page::Page};
 
+#[derive(Debug, Clone)]
 pub struct PagedManga {
     pub items: Vec<Manga>,
     pub has_next_page: bool,
