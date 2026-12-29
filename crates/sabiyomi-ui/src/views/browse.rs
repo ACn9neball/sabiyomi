@@ -1,7 +1,7 @@
 use crate::{app::CoverState, message::Message};
 use iced::{
     Element, Length,
-    widget::{button, column, container, image, row, scrollable, text, text_input},
+    widget::{button, column, container, image, row, scrollable, space, text, text_input, tooltip},
 };
 use sabiyomi_core::models::manga::Manga;
 use std::collections::HashMap;
@@ -45,23 +45,14 @@ pub fn view<'a>(
             .into()
     };
 
-    let prev_button = button("Previous")
-        .on_press_maybe((page_number > 1 && !is_loading).then_some(Message::PrevPage));
-
-    let next_button =
-        button("Next").on_press_maybe((has_next_page && !is_loading).then_some(Message::NextPage));
-
-    let pagination = row![
-        prev_button,
-        text(format!("Page {}", page_number)),
-        next_button,
+    column![
+        top_bar,
+        content,
+        pagination(page_number, is_loading, has_next_page)
     ]
-    .spacing(12);
-
-    column![top_bar, content, pagination]
-        .spacing(16)
-        .padding(20)
-        .into()
+    .spacing(16)
+    .padding(20)
+    .into()
 }
 
 pub fn search_bar<'a>(query: &'a str, placeholder: &'static str) -> Element<'a, Message> {
@@ -90,11 +81,15 @@ fn manga_card<'a>(
 ) -> Element<'a, Message> {
     let cover_widget: Element<'a, Message> =
         match manga.image_url.as_ref().and_then(|u| covers.get(u)) {
-            Some(CoverState::Loaded(handle)) => image(handle.clone())
-                .width(Length::Fixed(COVER_WIDTH))
-                .height(Length::Fixed(COVER_HEIGHT))
-                .content_fit(iced::ContentFit::Cover)
-                .into(),
+            Some(CoverState::Loaded(handle)) => tooltip(
+                image(handle.clone())
+                    .width(Length::Fixed(COVER_WIDTH))
+                    .height(Length::Fixed(COVER_HEIGHT))
+                    .content_fit(iced::ContentFit::Cover),
+                container(text(&manga.name).size(12)).padding(6),
+                tooltip::Position::FollowCursor,
+            )
+            .into(),
             Some(CoverState::Loading) => container(text("Loading...").size(12))
                 .width(Length::Fixed(COVER_WIDTH))
                 .height(Length::Fixed(COVER_HEIGHT))
@@ -109,17 +104,42 @@ fn manga_card<'a>(
                 .into(),
         };
 
-    let card_body = column![
-        cover_widget,
-        text(&manga.name)
-            .size(13)
-            .wrapping(text::Wrapping::WordOrGlyph),
-    ]
-    .spacing(6)
-    .width(Length::Fixed(COVER_WIDTH));
-
-    button(card_body)
-        .padding(6)
+    button(cover_widget)
+        .padding(0)
         .on_press(Message::MangaSelected(manga.clone()))
         .into()
+}
+
+fn pagination<'a>(
+    page_number: usize,
+    is_loading: bool,
+    has_next_page: bool,
+) -> Element<'a, Message> {
+    let prev_button = button("Previous")
+        .on_press_maybe((page_number > 1 && !is_loading).then_some(Message::PrevPage));
+
+    let page_text: Element<'a, Message> = container(text(format!("Page {}", page_number)).size(14))
+        .height(Length::Shrink)
+        .center_y(Length::Shrink)
+        .padding([6, 10])
+        .into();
+
+    let next_button =
+        button("Next").on_press_maybe((has_next_page && !is_loading).then_some(Message::NextPage));
+
+    let popular_button: Element<'a, Message> =
+        button("Popular").on_press(Message::PopularMangas).into();
+    let latest_button: Element<'a, Message> =
+        button("Latest").on_press(Message::LatestMangas).into();
+
+    row![
+        popular_button,
+        latest_button,
+        space::horizontal().width(Length::Fill),
+        prev_button,
+        page_text,
+        next_button,
+    ]
+    .spacing(12)
+    .into()
 }

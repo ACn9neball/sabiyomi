@@ -24,4 +24,6 @@ pub enum Message {
     NextPage,
     CoverLoaded(String, Result<image::Handle, String>),
     MangaSelected(Manga),
+    PopularMangas,
+    LatestMangas,
 }

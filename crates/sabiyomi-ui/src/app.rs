@@ -203,6 +203,36 @@ impl App {
                 self.active_screen = Screen::Details;
                 Task::none()
             }
+            Message::PopularMangas => {
+                self.is_loading = true;
+                let source = self.source.clone();
+                let page_number = self.page_number;
+                self.status_message = None;
+                Task::perform(
+                    async move {
+                        source
+                            .get_popular(page_number)
+                            .await
+                            .map_err(|e| e.to_string())
+                    },
+                    Message::SearchCompleted,
+                )
+            }
+            Message::LatestMangas => {
+                self.is_loading = true;
+                let source = self.source.clone();
+                let page_number = self.page_number;
+                self.status_message = None;
+                Task::perform(
+                    async move {
+                        source
+                            .get_latest(page_number)
+                            .await
+                            .map_err(|e| e.to_string())
+                    },
+                    Message::SearchCompleted,
+                )
+            }
         }
     }
 
