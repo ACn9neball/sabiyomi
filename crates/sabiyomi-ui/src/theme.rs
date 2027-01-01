@@ -30,7 +30,7 @@ pub fn theme() -> Theme {
         extended.background.strong = palette::Pair::new(BORDER, CREAM_ACCENT);
 
         // Primary interactive buttons & active highlights
-        extended.primary.base = palette::Pair::new(SKY_BLUE, BORDER);
+        extended.primary.base = palette::Pair::new(BG, BORDER);
         extended.primary.weak = palette::Pair::new(TAB, BORDER);
         extended.primary.strong = palette::Pair::new(CREAM_ACCENT, BORDER);
 

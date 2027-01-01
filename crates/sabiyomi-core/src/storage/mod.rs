@@ -1,9 +1,10 @@
-use std::path::PathBuf;
+use std::{fs::OpenOptions, io::Write, path::PathBuf};
 
 #[derive(Debug, Clone)]
 pub struct StorageManager {
     data_dir: PathBuf,
     cache_dir: PathBuf,
+    state_dir: PathBuf,
 }
 
 impl StorageManager {
@@ -11,10 +12,12 @@ impl StorageManager {
         let s = Self {
             data_dir: dirs::data_local_dir().unwrap().join("sabiyomi"),
             cache_dir: dirs::cache_dir().unwrap().join("sabiyomi"),
+            state_dir: dirs::state_dir().unwrap().join("sabiyomi"),
         };
         std::fs::create_dir_all(s.data_dir.join("downloads"))?;
         std::fs::create_dir_all(s.cache_dir.join("covers"))?;
         std::fs::create_dir_all(s.cache_dir.join("pages"))?;
+        std::fs::create_dir_all(&s.state_dir)?;
         Ok(s)
     }
 
@@ -50,6 +53,20 @@ impl StorageManager {
             std::fs::create_dir_all(self.cache_dir.join("pages"))?;
         }
 
+        Ok(())
+    }
+
+    fn error_log_path(&self) -> PathBuf {
+        self.state_dir.join("errors.log")
+    }
+
+    pub fn log_error(&self, context: &str, err: &dyn std::fmt::Display) -> anyhow::Result<()> {
+        let mut file = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(self.error_log_path())?;
+
+        writeln!(file, "[{context}] {err}")?;
         Ok(())
     }
 }

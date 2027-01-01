@@ -1,5 +1,5 @@
 pub mod browse;
-mod details;
+pub mod chapters;
 pub mod history;
 pub mod library;
 pub mod more;
@@ -10,91 +10,93 @@ use crate::{
     message::{Message, Screen},
 };
 use iced::{
-    Alignment, Element, Length, Theme,
+    Element, Length, Theme,
     widget::{Svg, button, column, container, row, svg, text},
 };
-use sabiyomi_core::models::manga::Manga;
+use sabiyomi_core::models::{chapter::Chapter, manga::Manga};
 use std::collections::HashMap;
 
 const MORE_SVG: &[u8] = include_bytes!("../../../../assets/ellipsis.svg");
 const BROWSER_SVG: &[u8] = include_bytes!("../../../../assets/globe.svg");
 const LIBRARY_SVG: &[u8] = include_bytes!("../../../../assets/library.svg");
 const HISTORY_SVG: &[u8] = include_bytes!("../../../../assets/rotate-ccw-clock.svg");
+const MENU_SVG: &[u8] = include_bytes!("../../../../assets/menu.svg");
 // const STATISTICS_SVG: &[u8] = include_bytes!("../../../../assets/chart-no-axes-combined.svg");
 // const ABOUT_SVG: &[u8] = include_bytes!("../../../../assets/info.svg");
 // const STORAGE_SVG: &[u8] = include_bytes!("../../../../assets/database.svg");
 // const SETTINGS_SVG: &[u8] = include_bytes!("../../../../assets/settings.svg");
 
+pub const COVER_WIDTH: f32 = 160.0;
+pub const COVER_HEIGHT: f32 = 230.0;
+const DRAWER_WIDTH: f32 = 180.0;
+const SCREEN_PADDING_X: f32 = 24.0;
+
 pub fn view<'a>(
     active_screen: &'a Screen,
     library_manga: &'a [Manga],
-    status_message: Option<&'a str>,
     search_query: &'a String,
     manga_result: &'a [Manga],
     page_number: &'a usize,
     has_next_page: &'a bool,
     is_loading: &'a bool,
     covers: &'a HashMap<String, CoverState>,
+    manga: Option<&'a Manga>,
+    chapters: &'a [Chapter],
+    current_cover: &'a Option<CoverState>,
+    draw_open: bool,
+    window_width: f32,
+    detail_loading: bool,
 ) -> Element<'a, Message> {
-    let sidebar = column![
-        column![
-            button(themed_icon(LIBRARY_SVG)).on_press(Message::NavigateTo(Screen::Library)),
-            text("Library").size(12),
-        ]
-        .spacing(4)
-        .align_x(Alignment::Center),
-        column![
-            button(themed_icon(BROWSER_SVG)).on_press(Message::NavigateTo(Screen::Browser)),
-            text("Browser").size(12),
-        ]
-        .spacing(4)
-        .align_x(Alignment::Center),
-        column![
-            button(themed_icon(HISTORY_SVG)).on_press(Message::NavigateTo(Screen::History)),
-            text("History").size(12),
-        ]
-        .spacing(4)
-        .align_x(Alignment::Center),
-        column![
-            button(themed_icon(MORE_SVG)).on_press(Message::NavigateTo(Screen::More)),
-            text("More").size(12),
-        ]
-        .spacing(4)
-        .align_x(Alignment::Center),
-    ]
-    .spacing(12)
-    .padding(16)
-    .width(180);
+    let drawer_offset = if draw_open { DRAWER_WIDTH } else { 0.0 };
+    let usable_width = (window_width - drawer_offset - SCREEN_PADDING_X).max(COVER_WIDTH);
 
-    let screen_content: Element<'a, Message> = match active_screen {
-        Screen::Library => library::view(library_manga),
-        Screen::Browser => browse::view(
-            search_query,
-            manga_result,
-            *page_number,
-            *has_next_page,
-            *is_loading,
-            status_message,
-            covers,
+    let (header, screen_content): (&'static str, Element<'a, Message>) = match active_screen {
+        Screen::Library => ("Library", library::view(library_manga)),
+        Screen::Browser => (
+            "Browse",
+            browse::view(
+                search_query,
+                manga_result,
+                *page_number,
+                *has_next_page,
+                *is_loading,
+                covers,
+                usable_width,
+                manga,
+                chapters,
+                detail_loading,
+            ),
         ),
-        Screen::History => history::view(),
-        Screen::More => more::view(),
-        Screen::Details => text("Manga Details").size(28).into(),
-        Screen::Reader => text("Manga Reader").size(28).into(),
+        Screen::History => ("History", history::view()),
+        Screen::More => ("More", more::view()),
+        Screen::Chapters => ("Chapters", chapters::view(manga, chapters, current_cover)),
+        Screen::Reader => ("Reader", text("Manga Reader").size(28).into()),
+        Screen::Statistics => ("Statistics", text("Manga Statistics").size(28).into()),
+        Screen::About => ("About", text("Manga About").size(28).into()),
+        Screen::Settings => ("Settings", text("Manga Settings").size(28).into()),
     };
 
-    let mut main_area = column![].spacing(12).padding(20).width(Length::Fill);
-
-    if let Some(msg) = status_message {
-        main_area = main_area.push(text(msg).size(14));
+    let toggle = button(
+        themed_icon(MENU_SVG)
+            .width(Length::Fixed(20.0))
+            .height(Length::Fixed(20.0)),
+    )
+    .on_press(Message::ToggleDrawer);
+    let mut shell = row![];
+    if draw_open {
+        shell = shell.push(drawer());
     }
 
-    main_area = main_area.push(screen_content);
+    let main_col = column![
+        row![toggle, text(header).size(22)].spacing(12).padding(10),
+        screen_content,
+    ]
+    .width(Length::Fill)
+    .height(Length::Fill);
 
-    container(row![sidebar, main_area].height(Length::Fill))
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .into()
+    shell = shell.push(main_col);
+
+    shell.width(Length::Fill).height(Length::Fill).into()
 }
 
 pub fn themed_icon<'a>(bytes: &'static [u8]) -> Svg<'a, Theme> {
@@ -109,4 +111,43 @@ pub fn themed_icon<'a>(bytes: &'static [u8]) -> Svg<'a, Theme> {
 
         svg::Style { color: Some(color) }
     })
+}
+
+fn drawer<'a>() -> Element<'a, Message> {
+    let nav_btn = |label: &'static str, target: Screen| {
+        button(text(label).size(14))
+            .width(Length::Fill)
+            .padding([10, 14])
+            .on_press(Message::NavigateTo(target))
+    };
+
+    let content = column![
+        text("Menu").size(18),
+        nav_btn("Library", Screen::Library),
+        nav_btn("Browse", Screen::Browser),
+        nav_btn("Settings", Screen::Settings),
+        nav_btn("More", Screen::More),
+        nav_btn("History", Screen::History),
+        nav_btn("Statistics", Screen::Statistics),
+        nav_btn("About", Screen::About)
+    ]
+    .spacing(6)
+    .padding(12)
+    .width(Length::Fixed(DRAWER_WIDTH));
+
+    container(content)
+        .height(Length::Fill)
+        .style(|theme: &iced::Theme| {
+            let p = theme.extended_palette();
+            container::Style {
+                background: Some(iced::Background::Color(p.background.weak.color)),
+                border: iced::Border {
+                    color: p.background.strong.color,
+                    width: 1.0,
+                    radius: 0.0.into(),
+                },
+                ..Default::default()
+            }
+        })
+        .into()
 }

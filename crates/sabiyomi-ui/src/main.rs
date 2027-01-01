@@ -10,5 +10,6 @@ pub fn main() -> iced::Result {
     application(App::new, App::update, App::view)
         .title("SabiYomi")
         .theme(theme())
+        .subscription(App::subscription)
         .run()
 }

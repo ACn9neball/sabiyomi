@@ -2,11 +2,12 @@ use crate::message::{
     Message::{self},
     Screen,
 };
-use iced::{Element, Task, widget::image};
+use iced::{Element, Subscription, Task, widget::image, window};
 use sabiyomi_core::{
     SabiyomiCore,
-    models::manga::Manga,
+    models::{chapter::Chapter, manga::Manga},
     scrapers::{MangaSource, mangadex::MangaDex},
+    storage::StorageManager,
 };
 use std::{collections::HashMap, sync::Arc};
 
@@ -21,7 +22,6 @@ pub struct App {
     core: SabiyomiCore,
     active_screen: Screen,
     library_manga: Vec<Manga>,
-    status_message: Option<String>,
     search_query: String,
     page_number: usize,
     source: Arc<dyn MangaSource>,
@@ -29,8 +29,14 @@ pub struct App {
     has_next_manga: bool,
     is_loading: bool,
     covers: HashMap<String, CoverState>,
-    selected_manga: Option<Manga>,
     current_search: Option<String>,
+    current_cover: Option<CoverState>,
+    draw_open: bool,
+    window_width: f32,
+    selected_manga: Option<Manga>,
+    selected_chapters: Vec<Chapter>,
+    details_loading: bool,
+    storage: StorageManager,
 }
 
 impl App {
@@ -38,7 +44,6 @@ impl App {
         let core = SabiyomiCore::new().expect("Failed 2 initialize sabiyomi core");
         let active_screen = Screen::Library;
         let library_manga = Vec::new();
-        let status_message = None;
         let search_query = String::new();
         let page_number = 1;
         let mangas_result = Vec::new();
@@ -46,8 +51,15 @@ impl App {
         let has_next_manga = false;
         let is_loading = false;
         let covers = HashMap::new();
-        let selected_manga = None;
         let current_search = None;
+        let selected_manga = None;
+        let selected_chapters = Vec::new();
+        let current_cover = None;
+        let draw_open = false;
+        let window_width: f32 = 0.0;
+        let details_loading = false;
+        let s = StorageManager::new();
+        let storage = s.unwrap();
 
         let db = core.db.clone();
         let initial_task = Task::perform(
@@ -58,7 +70,6 @@ impl App {
             core,
             active_screen,
             library_manga,
-            status_message,
             search_query,
             page_number,
             source,
@@ -66,8 +77,14 @@ impl App {
             has_next_manga,
             is_loading,
             covers,
-            selected_manga,
             current_search,
+            current_cover,
+            draw_open,
+            window_width,
+            selected_manga,
+            details_loading,
+            selected_chapters,
+            storage,
         };
         (app, initial_task)
     }
@@ -76,7 +93,6 @@ impl App {
         match message {
             Message::NavigateTo(screen) => {
                 self.active_screen = screen;
-                self.status_message = None;
                 let db = self.core.clone().db;
                 if self.active_screen == Screen::Library {
                     Task::perform(
@@ -89,16 +105,26 @@ impl App {
             }
             Message::LibraryLoaded(Ok(mangas)) => {
                 self.library_manga = mangas;
-                self.status_message = None;
                 Task::none()
             }
             Message::LibraryLoaded(Err(err)) => {
-                self.status_message = Some(err);
+                let _ = self.storage.log_error("Library Loaded", &err);
+                Task::none()
+            }
+            Message::AddManga((manga, chapters)) => {
+                let db = self.core.clone().db;
+                Task::perform(
+                    async move { db.upsert_manga(&manga).map_err(|e| e.to_string()) },
+                    move |id| Message::AddChapters((id.unwrap_or(0), chapters)),
+                )
+            }
+            Message::AddChapters((id, chapters)) => {
+                let db = self.core.clone().db;
+                let _ = db.upsert_chapters(id, &chapters);
                 Task::none()
             }
             Message::SearchQueryChanged(query) => {
                 self.search_query = query;
-                self.status_message = None;
                 Task::none()
             }
             Message::SearchSubmitted => {
@@ -107,7 +133,6 @@ impl App {
             }
             Message::ClearSearch => {
                 self.search_query.clear();
-                self.status_message = None;
                 Task::none()
             }
             Message::SearchedMangas => {
@@ -115,7 +140,6 @@ impl App {
                 let source = self.source.clone();
                 let page_number = self.page_number;
                 let search_query = self.search_query.clone();
-                self.status_message = None;
                 self.current_search = Some(String::from("SEARCH"));
                 Task::perform(
                     async move {
@@ -172,13 +196,12 @@ impl App {
                 Task::batch(tasks)
             }
             Message::SearchCompleted(Err(err)) => {
-                self.status_message = Some(err);
+                let _ = self.storage.log_error("Search Completed", &err);
                 self.is_loading = false;
                 self.page_number = 1;
                 Task::none()
             }
             Message::NextPage => {
-                self.status_message = None;
                 if self.has_next_manga && !self.is_loading {
                     self.page_number += 1;
                     match &self.current_search {
@@ -195,7 +218,6 @@ impl App {
                 }
             }
             Message::PrevPage => {
-                self.status_message = None;
                 if self.page_number > 1 && !self.is_loading {
                     self.page_number -= 1;
                     self.update(Message::SearchedMangas)
@@ -208,19 +230,37 @@ impl App {
                     Ok(handle) => CoverState::Loaded(handle),
                     Err(_) => CoverState::Failed,
                 };
-                self.covers.insert(url, state);
+                self.covers.insert(url.clone(), state.clone());
+                self.current_cover = self
+                    .selected_manga
+                    .as_ref()
+                    .and_then(|m| m.image_url.as_ref())
+                    .filter(|u| *u == &url)
+                    .map(|_| state);
                 Task::none()
             }
             Message::MangaSelected(manga) => {
-                self.selected_manga = Some(manga);
-                self.active_screen = Screen::Details;
-                Task::none()
+                self.selected_manga = Some(manga.clone());
+                self.selected_chapters.clear();
+                self.details_loading = true;
+
+                let source = self.source.clone();
+                let id_or_url = manga.link.clone();
+
+                Task::perform(
+                    async move {
+                        source
+                            .get_manga_details(&id_or_url)
+                            .await
+                            .map_err(|e| e.to_string())
+                    },
+                    Message::MangaDetailsLoaded,
+                )
             }
             Message::PopularMangas => {
                 self.is_loading = true;
                 let source = self.source.clone();
                 let page_number = self.page_number;
-                self.status_message = None;
                 self.current_search = Some(String::from("POPULAR"));
                 Task::perform(
                     async move {
@@ -236,7 +276,6 @@ impl App {
                 self.is_loading = true;
                 let source = self.source.clone();
                 let page_number = self.page_number;
-                self.status_message = None;
                 self.current_search = Some(String::from("LATEST"));
                 Task::perform(
                     async move {
@@ -248,6 +287,55 @@ impl App {
                     Message::SearchCompleted,
                 )
             }
+            Message::GetChapters(manga) => {
+                let source = self.source.clone();
+                Task::perform(
+                    async move {
+                        source
+                            .get_manga_details(&manga.link)
+                            .await
+                            .map_err(|e| e.to_string())
+                    },
+                    Message::ChaptersFound,
+                )
+            }
+            Message::ChaptersFound(Ok((manga, chapters))) => {
+                self.selected_chapters = chapters;
+                self.selected_manga = Some(manga);
+                Task::none()
+            }
+            Message::ChaptersFound(Err(err)) => {
+                let _ = self.storage.log_error("Chapters Found", &err);
+                self.is_loading = false;
+                self.page_number = 1;
+                Task::none()
+            }
+            Message::ToggleDrawer => {
+                if self.draw_open {
+                    self.draw_open = false;
+                } else {
+                    self.draw_open = true;
+                }
+                Task::none()
+            }
+            Message::WindowResized(size) => {
+                self.window_width = size.width;
+                Task::none()
+            }
+            Message::MangaDetailsLoaded(result) => {
+                self.details_loading = false;
+                match result {
+                    Ok((full_manga, chapters)) => {
+                        // Optional: keep the cached thumbnail URL if the detail response uses a full-res URL
+                        self.selected_manga = Some(full_manga);
+                        self.selected_chapters = chapters;
+                    }
+                    Err(err) => {
+                        let _ = self.storage.log_error("Manga Details", &err);
+                    }
+                }
+                Task::none()
+            }
         }
     }
 
@@ -255,13 +343,22 @@ impl App {
         crate::views::view(
             &self.active_screen,
             &self.library_manga,
-            self.status_message.as_deref(),
             &self.search_query,
             &self.mangas_result,
             &self.page_number,
             &self.has_next_manga,
             &self.is_loading,
             &self.covers,
+            self.selected_manga.as_ref(),
+            &self.selected_chapters,
+            &self.current_cover,
+            self.draw_open,
+            self.window_width,
+            self.details_loading,
         )
+    }
+
+    pub fn subscription(&self) -> Subscription<Message> {
+        window::resize_events().map(|(_id, size)| Message::WindowResized(size))
     }
 }

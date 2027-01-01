@@ -32,3 +32,37 @@ pub struct Manga {
     pub is_local_archive: bool,
     pub updated_at: Option<i64>,
 }
+
+impl Manga {
+    pub fn new() -> Self {
+        Manga {
+            id: None,
+            name: String::new(),
+            link: String::new(),
+            image_url: None,
+            description: None,
+            author: None,
+            artist: None,
+            status: Status::Unknown,
+            genres: Vec::new(),
+            favorite: false,
+            source: String::new(),
+            lang: String::new(),
+            date_added: 0,
+            last_read: None,
+            is_local_archive: false,
+            updated_at: None,
+        }
+    }
+}
+
+pub fn status_str(status: Status) -> &'static str {
+    match status {
+        Status::Ongoing => "Ongoing",
+        Status::PublishingFinished => "Publishing Finished",
+        Status::Completed => "Completed",
+        Status::Hiatus => "Hiatus",
+        Status::Cancelled => "Cancelled",
+        Status::Unknown => "Unknown",
+    }
+}
