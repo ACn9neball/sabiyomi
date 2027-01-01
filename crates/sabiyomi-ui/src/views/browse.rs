@@ -1,7 +1,7 @@
 use crate::{
     app::CoverState,
     message::Message,
-    views::{COVER_HEIGHT, COVER_WIDTH},
+    views::{CARD_HEIGHT, CARD_WIDTH, COVER_HEIGHT, COVER_WIDTH, FOOTER_HEIGHT, GRID_SPACING},
 };
 use iced::{
     Alignment, Background, Border, Color, Element, Length, Padding, Theme,
@@ -15,10 +15,6 @@ use sabiyomi_core::models::{
 };
 use std::collections::HashMap;
 
-const FOOTER_HEIGHT: f32 = 44.0;
-const CARD_HEIGHT: f32 = COVER_HEIGHT + FOOTER_HEIGHT + 9.0;
-const CARD_WIDTH: f32 = COVER_WIDTH + 18.0;
-const GRID_SPACING: f32 = 14.0;
 const BOOK_SVG: &[u8] = include_bytes!("../../../../assets/book-open.svg");
 const DETAILS: f32 = 340.0;
 
@@ -32,7 +28,6 @@ pub fn view<'a>(
     usable_width: f32,
     selected_manga: Option<&'a Manga>,
     selected_chapters: &'a [Chapter],
-    details_loading: bool,
 ) -> Element<'a, Message> {
     let columns = calc_columns(usable_width, CARD_WIDTH, GRID_SPACING);
     let top_bar = search_bar(search_query, "Search manga...");
@@ -99,111 +94,6 @@ pub fn search_bar<'a>(query: &'a str, placeholder: &'static str) -> Element<'a, 
     }
 
     bar.into()
-}
-
-fn manga_card<'a>(
-    manga: &'a Manga,
-    covers: &'a HashMap<String, CoverState>,
-) -> Element<'a, Message> {
-    let cover_image: Element<'a, Message> =
-        match manga.image_url.as_ref().and_then(|u| covers.get(u)) {
-            Some(CoverState::Loaded(handle)) => image(handle.clone())
-                .width(Length::Fixed(COVER_WIDTH))
-                .height(Length::Fixed(COVER_HEIGHT))
-                .content_fit(iced::ContentFit::Cover)
-                .into(),
-            Some(CoverState::Loading) => container(text("Loading...").size(12))
-                .width(Length::Fixed(COVER_WIDTH))
-                .height(Length::Fixed(COVER_HEIGHT))
-                .center_x(Length::Fixed(COVER_WIDTH))
-                .center_y(Length::Fixed(COVER_HEIGHT))
-                .into(),
-            _ => container(text("No Cover").size(12))
-                .width(Length::Fixed(COVER_WIDTH))
-                .height(Length::Fixed(COVER_HEIGHT))
-                .center_x(Length::Fixed(COVER_WIDTH))
-                .center_y(Length::Fixed(COVER_HEIGHT))
-                .into(),
-        };
-
-    let status_badge = container(
-        container(text(status_str(manga.status.clone())).size(10))
-            .padding([3, 8])
-            .style(|_theme: &Theme| container::Style {
-                background: Some(Background::Color(Color::from_rgba(0.08, 0.08, 0.1, 0.85))),
-                text_color: Some(Color::WHITE),
-                border: Border {
-                    radius: 10.0.into(),
-                    ..Default::default()
-                },
-                ..Default::default()
-            }),
-    )
-    .width(Length::Fixed(COVER_WIDTH))
-    .height(Length::Fixed(COVER_HEIGHT))
-    .align_x(Alignment::Start)
-    .align_y(Alignment::End)
-    .padding(8);
-
-    let cover_with_badge = container(stack![cover_image, status_badge])
-        .width(Length::Fixed(COVER_WIDTH))
-        .height(Length::Fixed(COVER_HEIGHT))
-        .clip(true);
-
-    let footer = container(
-        column![text(&manga.name).size(13).wrapping(text::Wrapping::Glyph),]
-            .spacing(2)
-            .width(Length::Fill),
-    )
-    .width(Length::Fixed(CARD_WIDTH))
-    .height(Length::Fixed(FOOTER_HEIGHT))
-    .padding([8, 10])
-    .clip(true);
-
-    let card_frame = container(
-        column![
-            container(cover_with_badge)
-                .width(Length::Fill)
-                .center_x(Length::Fill)
-                .padding(Padding {
-                    top: 9.0,
-                    bottom: 0.0,
-                    right: 9.0,
-                    left: 9.0
-                }),
-            footer
-        ]
-        .spacing(0),
-    )
-    .width(Length::Fixed(CARD_WIDTH))
-    .height(Length::Fixed(CARD_HEIGHT))
-    .align_x(Alignment::Center)
-    .clip(true);
-
-    button(card_frame)
-        .padding(0)
-        .width(Length::Fixed(CARD_WIDTH))
-        .height(Length::Fixed(CARD_HEIGHT))
-        .on_press(Message::MangaSelected(manga.clone()))
-        .style(|theme: &Theme, status| {
-            let p = theme.extended_palette();
-            let (bg, border_color) = match status {
-                button::Status::Hovered => (p.background.strong.color, p.primary.base.color),
-                button::Status::Pressed => (p.background.strong.color, p.primary.strong.color),
-                _ => (p.background.weak.color, p.background.strong.color),
-            };
-            button::Style {
-                background: Some(Background::Color(bg)),
-                text_color: p.background.base.text,
-                border: Border {
-                    color: border_color,
-                    width: 1.0,
-                    radius: 8.0.into(),
-                },
-                ..Default::default()
-            }
-        })
-        .into()
 }
 
 fn pagination<'a>(
@@ -479,5 +369,110 @@ fn no_details<'a>() -> Element<'a, Message> {
         .height(Length::Fill)
         .center_x(Length::Fixed(400.0))
         .center_y(Length::Fill)
+        .into()
+}
+
+pub fn manga_card<'a>(
+    manga: &'a Manga,
+    covers: &'a HashMap<String, CoverState>,
+) -> Element<'a, Message> {
+    let cover_image: Element<'a, Message> =
+        match manga.image_url.as_ref().and_then(|u| covers.get(u)) {
+            Some(CoverState::Loaded(handle)) => image(handle.clone())
+                .width(Length::Fixed(COVER_WIDTH))
+                .height(Length::Fixed(COVER_HEIGHT))
+                .content_fit(iced::ContentFit::Cover)
+                .into(),
+            Some(CoverState::Loading) => container(text("Loading...").size(12))
+                .width(Length::Fixed(COVER_WIDTH))
+                .height(Length::Fixed(COVER_HEIGHT))
+                .center_x(Length::Fixed(COVER_WIDTH))
+                .center_y(Length::Fixed(COVER_HEIGHT))
+                .into(),
+            _ => container(text("No Cover").size(12))
+                .width(Length::Fixed(COVER_WIDTH))
+                .height(Length::Fixed(COVER_HEIGHT))
+                .center_x(Length::Fixed(COVER_WIDTH))
+                .center_y(Length::Fixed(COVER_HEIGHT))
+                .into(),
+        };
+
+    let status_badge = container(
+        container(text(status_str(manga.status.clone())).size(10))
+            .padding([3, 8])
+            .style(|_theme: &Theme| container::Style {
+                background: Some(Background::Color(Color::from_rgba(0.08, 0.08, 0.1, 0.85))),
+                text_color: Some(Color::WHITE),
+                border: Border {
+                    radius: 10.0.into(),
+                    ..Default::default()
+                },
+                ..Default::default()
+            }),
+    )
+    .width(Length::Fixed(COVER_WIDTH))
+    .height(Length::Fixed(COVER_HEIGHT))
+    .align_x(Alignment::Start)
+    .align_y(Alignment::End)
+    .padding(8);
+
+    let cover_with_badge = container(stack![cover_image, status_badge])
+        .width(Length::Fixed(COVER_WIDTH))
+        .height(Length::Fixed(COVER_HEIGHT))
+        .clip(true);
+
+    let footer = container(
+        column![text(&manga.name).size(13).wrapping(text::Wrapping::Glyph),]
+            .spacing(2)
+            .width(Length::Fill),
+    )
+    .width(Length::Fixed(CARD_WIDTH))
+    .height(Length::Fixed(FOOTER_HEIGHT))
+    .padding([8, 10])
+    .clip(true);
+
+    let card_frame = container(
+        column![
+            container(cover_with_badge)
+                .width(Length::Fill)
+                .center_x(Length::Fill)
+                .padding(Padding {
+                    top: 9.0,
+                    bottom: 0.0,
+                    right: 9.0,
+                    left: 9.0
+                }),
+            footer
+        ]
+        .spacing(0),
+    )
+    .width(Length::Fixed(CARD_WIDTH))
+    .height(Length::Fixed(CARD_HEIGHT))
+    .align_x(Alignment::Center)
+    .clip(true);
+
+    button(card_frame)
+        .padding(0)
+        .width(Length::Fixed(CARD_WIDTH))
+        .height(Length::Fixed(CARD_HEIGHT))
+        .on_press(Message::MangaSelected(manga.clone()))
+        .style(|theme: &Theme, status| {
+            let p = theme.extended_palette();
+            let (bg, border_color) = match status {
+                button::Status::Hovered => (p.background.strong.color, p.primary.base.color),
+                button::Status::Pressed => (p.background.strong.color, p.primary.strong.color),
+                _ => (p.background.weak.color, p.background.strong.color),
+            };
+            button::Style {
+                background: Some(Background::Color(bg)),
+                text_color: p.background.base.text,
+                border: Border {
+                    color: border_color,
+                    width: 1.0,
+                    radius: 8.0.into(),
+                },
+                ..Default::default()
+            }
+        })
         .into()
 }

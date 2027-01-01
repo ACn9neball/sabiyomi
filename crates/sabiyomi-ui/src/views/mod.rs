@@ -11,25 +11,32 @@ use crate::{
 };
 use iced::{
     Element, Length, Theme,
-    widget::{Svg, button, column, container, row, svg, text},
+    widget::{Svg, button, column, container, row, rule, space, svg, text},
 };
 use sabiyomi_core::models::{chapter::Chapter, manga::Manga};
 use std::collections::HashMap;
 
-const MORE_SVG: &[u8] = include_bytes!("../../../../assets/ellipsis.svg");
+// const MORE_SVG: &[u8] = include_bytes!("../../../../assets/ellipsis.svg");
 const BROWSER_SVG: &[u8] = include_bytes!("../../../../assets/globe.svg");
 const LIBRARY_SVG: &[u8] = include_bytes!("../../../../assets/library.svg");
 const HISTORY_SVG: &[u8] = include_bytes!("../../../../assets/rotate-ccw-clock.svg");
 const MENU_SVG: &[u8] = include_bytes!("../../../../assets/menu.svg");
-// const STATISTICS_SVG: &[u8] = include_bytes!("../../../../assets/chart-no-axes-combined.svg");
-// const ABOUT_SVG: &[u8] = include_bytes!("../../../../assets/info.svg");
-// const STORAGE_SVG: &[u8] = include_bytes!("../../../../assets/database.svg");
-// const SETTINGS_SVG: &[u8] = include_bytes!("../../../../assets/settings.svg");
+const STATISTICS_SVG: &[u8] = include_bytes!("../../../../assets/chart-no-axes-combined.svg");
+const ABOUT_SVG: &[u8] = include_bytes!("../../../../assets/info.svg");
+const STORAGE_SVG: &[u8] = include_bytes!("../../../../assets/database.svg");
+const SETTINGS_SVG: &[u8] = include_bytes!("../../../../assets/settings.svg");
+const BOOKMARK_SVG: &[u8] = include_bytes!("../../../../assets/bookmark.svg");
+const DOWNLOADS_SVG: &[u8] = include_bytes!("../../../../assets/download.svg");
+const UPDATES_SVG: &[u8] = include_bytes!("../../../../assets/refresh-cw.svg");
 
 pub const COVER_WIDTH: f32 = 160.0;
 pub const COVER_HEIGHT: f32 = 230.0;
 const DRAWER_WIDTH: f32 = 180.0;
 const SCREEN_PADDING_X: f32 = 24.0;
+pub const FOOTER_HEIGHT: f32 = 44.0;
+pub const CARD_HEIGHT: f32 = COVER_HEIGHT + FOOTER_HEIGHT + 9.0;
+pub const CARD_WIDTH: f32 = COVER_WIDTH + 18.0;
+pub const GRID_SPACING: f32 = 14.0;
 
 pub fn view<'a>(
     active_screen: &'a Screen,
@@ -45,13 +52,16 @@ pub fn view<'a>(
     current_cover: &'a Option<CoverState>,
     draw_open: bool,
     window_width: f32,
-    detail_loading: bool,
+    local_covers: &'a HashMap<String, CoverState>,
 ) -> Element<'a, Message> {
     let drawer_offset = if draw_open { DRAWER_WIDTH } else { 0.0 };
     let usable_width = (window_width - drawer_offset - SCREEN_PADDING_X).max(COVER_WIDTH);
 
     let (header, screen_content): (&'static str, Element<'a, Message>) = match active_screen {
-        Screen::Library => ("Library", library::view(library_manga)),
+        Screen::Library => (
+            "Library",
+            library::view(library_manga, usable_width, local_covers),
+        ),
         Screen::Browser => (
             "Browse",
             browse::view(
@@ -64,16 +74,19 @@ pub fn view<'a>(
                 usable_width,
                 manga,
                 chapters,
-                detail_loading,
             ),
         ),
         Screen::History => ("History", history::view()),
-        Screen::More => ("More", more::view()),
+        Screen::Storage => ("More", more::view()),
         Screen::Chapters => ("Chapters", chapters::view(manga, chapters, current_cover)),
         Screen::Reader => ("Reader", text("Manga Reader").size(28).into()),
         Screen::Statistics => ("Statistics", text("Manga Statistics").size(28).into()),
         Screen::About => ("About", text("Manga About").size(28).into()),
         Screen::Settings => ("Settings", text("Manga Settings").size(28).into()),
+        Screen::Updates => ("Settings", text("Manga Settings").size(28).into()),
+        Screen::Downloads => ("Settings", text("Manga Settings").size(28).into()),
+        Screen::Bookmark => ("Settings", text("Manga Settings").size(28).into()),
+        Screen::More => ("Settings", text("Manga Settings").size(28).into()),
     };
 
     let toggle = button(
@@ -95,7 +108,6 @@ pub fn view<'a>(
     .height(Length::Fill);
 
     shell = shell.push(main_col);
-
     shell.width(Length::Fill).height(Length::Fill).into()
 }
 
@@ -114,8 +126,17 @@ pub fn themed_icon<'a>(bytes: &'static [u8]) -> Svg<'a, Theme> {
 }
 
 fn drawer<'a>() -> Element<'a, Message> {
-    let nav_btn = |label: &'static str, target: Screen| {
-        button(text(label).size(14))
+    let nav_btn = |label: &'static str, icon_bytes: &'static [u8], target: Screen| {
+        let content = row![
+            themed_icon(icon_bytes)
+                .width(Length::Fixed(18.0))
+                .height(Length::Fixed(18.0)),
+            text(label).size(14),
+        ]
+        .spacing(10)
+        .align_y(iced::Alignment::Center);
+
+        button(content)
             .width(Length::Fill)
             .padding([10, 14])
             .on_press(Message::NavigateTo(target))
@@ -123,13 +144,18 @@ fn drawer<'a>() -> Element<'a, Message> {
 
     let content = column![
         text("Menu").size(18),
-        nav_btn("Library", Screen::Library),
-        nav_btn("Browse", Screen::Browser),
-        nav_btn("Settings", Screen::Settings),
-        nav_btn("More", Screen::More),
-        nav_btn("History", Screen::History),
-        nav_btn("Statistics", Screen::Statistics),
-        nav_btn("About", Screen::About)
+        nav_btn("Library", LIBRARY_SVG, Screen::Library),
+        nav_btn("Browse", BROWSER_SVG, Screen::Browser),
+        nav_btn("Downloads", DOWNLOADS_SVG, Screen::Downloads),
+        nav_btn("History", HISTORY_SVG, Screen::History),
+        nav_btn("Bookmark", BOOKMARK_SVG, Screen::Bookmark),
+        nav_btn("Updates", UPDATES_SVG, Screen::Updates),
+        space::vertical().height(Length::Fill),
+        rule::horizontal(1),
+        nav_btn("Statistics", STATISTICS_SVG, Screen::Statistics),
+        nav_btn("Storage", STORAGE_SVG, Screen::Storage),
+        nav_btn("Settings", SETTINGS_SVG, Screen::Settings),
+        nav_btn("About", ABOUT_SVG, Screen::About),
     ]
     .spacing(6)
     .padding(12)

@@ -35,8 +35,8 @@ pub struct App {
     window_width: f32,
     selected_manga: Option<Manga>,
     selected_chapters: Vec<Chapter>,
-    details_loading: bool,
     storage: StorageManager,
+    local_covers: HashMap<String, CoverState>,
 }
 
 impl App {
@@ -51,13 +51,13 @@ impl App {
         let has_next_manga = false;
         let is_loading = false;
         let covers = HashMap::new();
+        let local_covers = HashMap::new();
         let current_search = None;
         let selected_manga = None;
         let selected_chapters = Vec::new();
         let current_cover = None;
         let draw_open = false;
         let window_width: f32 = 0.0;
-        let details_loading = false;
         let s = StorageManager::new();
         let storage = s.unwrap();
 
@@ -82,9 +82,9 @@ impl App {
             draw_open,
             window_width,
             selected_manga,
-            details_loading,
             selected_chapters,
             storage,
+            local_covers,
         };
         (app, initial_task)
     }
@@ -105,23 +105,79 @@ impl App {
             }
             Message::LibraryLoaded(Ok(mangas)) => {
                 self.library_manga = mangas;
+                self.is_loading = false;
+
+                let client = reqwest::Client::builder()
+                    .user_agent("sabiyomi")
+                    .build()
+                    .ok();
+
+                let mut tasks = Vec::new();
+                if let Some(client) = client {
+                    for manga in &self.library_manga {
+                        let Some(url) = manga.image_url.as_ref() else {
+                            continue;
+                        };
+                        if self.local_covers.contains_key(url) {
+                            continue;
+                        }
+                        self.local_covers
+                            .insert(url.to_string(), CoverState::Loading);
+
+                        let url_clone = url.clone();
+                        let url_for_request = url_clone.clone();
+                        let client = client.clone();
+                        tasks.push(Task::perform(
+                            async move {
+                                let bytes = client
+                                    .get(&url_for_request)
+                                    .send()
+                                    .await
+                                    .map_err(|e| e.to_string())?
+                                    .error_for_status()
+                                    .map_err(|e| e.to_string())?
+                                    .bytes()
+                                    .await
+                                    .map_err(|e| e.to_string())?;
+                                Ok(image::Handle::from_bytes(bytes.to_vec()))
+                            },
+                            move |res| Message::LibraryCoverLoaded(url_clone, res),
+                        ));
+                    }
+                }
+                Task::batch(tasks)
+            }
+            Message::LibraryCoverLoaded(url, res) => {
+                let state = match res {
+                    Ok(handle) => CoverState::Loaded(handle),
+                    Err(_) => CoverState::Failed,
+                };
+                self.local_covers.insert(url.clone(), state.clone());
                 Task::none()
             }
             Message::LibraryLoaded(Err(err)) => {
                 let _ = self.storage.log_error("Library Loaded", &err);
                 Task::none()
             }
-            Message::AddManga((manga, chapters)) => {
+            Message::AddManga((mut manga, chapters)) => {
+                manga.favorite = true;
                 let db = self.core.clone().db;
                 Task::perform(
                     async move { db.upsert_manga(&manga).map_err(|e| e.to_string()) },
-                    move |id| Message::AddChapters((id.unwrap_or(0), chapters)),
+                    move |res| match res {
+                        Ok(id) => Message::AddChapters((id, chapters)),
+                        Err(err) => Message::LibraryLoaded(Err(err)),
+                    },
                 )
             }
             Message::AddChapters((id, chapters)) => {
                 let db = self.core.clone().db;
                 let _ = db.upsert_chapters(id, &chapters);
-                Task::none()
+                let db = self.core.clone().db;
+                Task::perform(
+                    async move { db.get_library_manga().map_err(|e| e.to_string()) },
+                    Message::LibraryLoaded,
+                )
             }
             Message::SearchQueryChanged(query) => {
                 self.search_query = query;
@@ -220,7 +276,15 @@ impl App {
             Message::PrevPage => {
                 if self.page_number > 1 && !self.is_loading {
                     self.page_number -= 1;
-                    self.update(Message::SearchedMangas)
+                    match &self.current_search {
+                        Some(cs) => match cs.as_str() {
+                            "SEARCH" => self.update(Message::SearchedMangas),
+                            "POPULAR" => self.update(Message::PopularMangas),
+                            "LATEST" => self.update(Message::LatestMangas),
+                            _ => Task::none(),
+                        },
+                        None => Task::none(),
+                    }
                 } else {
                     Task::none()
                 }
@@ -242,7 +306,6 @@ impl App {
             Message::MangaSelected(manga) => {
                 self.selected_manga = Some(manga.clone());
                 self.selected_chapters.clear();
-                self.details_loading = true;
 
                 let source = self.source.clone();
                 let id_or_url = manga.link.clone();
@@ -323,7 +386,6 @@ impl App {
                 Task::none()
             }
             Message::MangaDetailsLoaded(result) => {
-                self.details_loading = false;
                 match result {
                     Ok((full_manga, chapters)) => {
                         // Optional: keep the cached thumbnail URL if the detail response uses a full-res URL
@@ -354,7 +416,7 @@ impl App {
             &self.current_cover,
             self.draw_open,
             self.window_width,
-            self.details_loading,
+            &self.local_covers,
         )
     }
 

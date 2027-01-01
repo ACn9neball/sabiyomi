@@ -9,12 +9,16 @@ pub enum Screen {
     Library,
     Browser,
     History,
-    More,
+    Storage,
     Reader,
     Chapters,
     Settings,
     Statistics,
     About,
+    More,
+    Bookmark,
+    Downloads,
+    Updates,
 }
 
 #[derive(Debug, Clone)]
@@ -39,4 +43,5 @@ pub enum Message {
     ChaptersFound(Result<(Manga, Vec<Chapter>), String>),
     WindowResized(Size),
     MangaDetailsLoaded(Result<(Manga, Vec<Chapter>), String>),
+    LibraryCoverLoaded(String, Result<image::Handle, String>),
 }
